@@ -56,3 +56,20 @@ araçları bu oturumda yüklü değildi; akış aynı) `[ölçüldü]`:
 - `recipe` olmadan aynı gövde `valid: true`.
 - `gpu_count` uyarıyla yok sayılıyor ("Tanınmayan alan yok sayıldı");
   seçilen GPU sayısı 1. `POST /training/jobs`'taki davranışı ölçülmedi.
+
+## 16.12.2026 — İade satırı ve `gpu_count`
+
+Yazarın ölçümleri `[ölçüldü 16.12.2026]`:
+- Platform hatasıyla düşen üç eğitimin (`TRAINER_ERROR`) iadesi defterde iş başına
+  ayrı `RELEASE` satırı: `reference_type: TRAINING`, `reference_id` = iş kimliği.
+  İade kendiliğinden değil, bildirimden üç gün sonra elle geldi. `reference_id`
+  yalnız `GET /billing/ledger`'da var, `/organizations/{id}/ledger` vermiyor.
+- `POST /training/jobs` gövdesinde `gpu_count: 2` → 201, uyarı yok, iş kaydı
+  `gpu_count: 1`. Alan etkisiz; gövdeden çıkarıldı.
+
+## 23.12.2026 — `get_credits` ile iade arama
+
+Gerçek defterde salt okuma `[ölçüldü 23.12.2026]`: 50 satırın 50'sinde
+`ilgili_id` dolu. LLM kullanan hesapta son 50 satır yalnız birkaç saati
+kapsıyor; günler sonra gelen iade bu pencerenin dışında kalabilir. Hata
+açıklaması bu sınırı söylüyor.

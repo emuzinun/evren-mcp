@@ -20,11 +20,22 @@ STATUS_TR = {
 
 _DISK = ("no space left", "disk_full", "errno 28")
 
+# Platform hatasının iadesi işin kimliğiyle, `RELEASE` satırı olarak geliyor; kendiliğinden
+# değil, bildirimden günler sonra elle geldi [ölçüldü 16.12.2026].
+_LATE_REFUND = (
+    "Kredi iadesi hemen gelmeyebilir, günler sürebilir. Geldiyse get_credits(limit=50) çıktısında "
+    "'tur' RELEASE, 'ilgili_id' bu işin kimliği olan satırdır. Yalnız son 50 hareket görünür ve her "
+    "LLM çağrısı da hareket sayılır; satır yoksa iş kimliğiyle platforma sor."
+)
+
 
 def explain_job(job: dict) -> str | None:
     status = job.get("status")
     if status == "CANCELLED":
-        return "Eğitim durduruldu. Kullanılmayan kredi iade edilir."
+        return (
+            "Eğitim durduruldu. Kullanılmayan kredi iade edilir: get_credits(limit=50) çıktısında "
+            "'ilgili_id' bu işin kimliği olan artı tutarlı satır."
+        )
     if status not in ("FAILED", "ERROR"):
         return None
     text = str(job.get("error_message") or "")
@@ -32,15 +43,19 @@ def explain_job(job: dict) -> str | None:
     if category == "DISK_FULL" or any(h in text.lower() for h in _DISK):
         return (
             "Platformun diski dolu olduğu için eğitim düştü — platform kaynaklı, "
-            "ayarlarınla ilgisi yok. Ayrılan kredi iade edilir (get_credits'te "
-            "'Kredi iadesi' satırı). Biraz sonra yeni teklifle tekrar dene."
+            "ayarlarınla ilgisi yok. Biraz sonra yeni teklifle tekrar dene. "
+            f"{_LATE_REFUND}"
         )
     if category == "INFRA":
         return (
-            "Platform altyapı hatası (platform kaynaklı). Ayrılan kredi iade edilir; biraz sonra tekrar dene."
+            "Platform altyapı hatası (platform kaynaklı). Biraz sonra yeni teklifle tekrar dene. "
+            f"{_LATE_REFUND}"
         )
     first = text.strip().splitlines()[0][:200] if text.strip() else "mesaj yok"
-    return f"Eğitim başarısız oldu ({category or 'kategori yok'}): {first}"
+    return (
+        f"Eğitim başarısız oldu ({category or 'kategori yok'}): {first}\n"
+        f"Hata platform kaynaklıysa: {_LATE_REFUND}"
+    )
 
 
 def explain_http(status: int, code: str | None, message: str) -> str:

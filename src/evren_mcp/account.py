@@ -26,6 +26,8 @@ def get_credits(p: Platform, limit: int = 10) -> dict:
                 "tur": x.get("tx_type"),
                 "tutar_cr": float(x.get("amount") or 0),
                 "aciklama": x.get("description"),
+                # Eğitim satırlarında iş kimliği; iade bununla bulunur [ölçüldü 16.12.2026].
+                "ilgili_id": x.get("reference_id"),
             }
             for x in items
         ],

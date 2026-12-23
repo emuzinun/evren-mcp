@@ -27,6 +27,7 @@ def test_body_pins_version_and_puts_epochs_in_hyperparams():
     assert "epochs" not in b  # üst düzey epochs sessizce yok sayılıyor [ölçüldü 21.09]
     assert b["base_model_version_id"] == BASE
     assert "recipe" not in b  # platform recipe'li gövdeyi 422 ile reddediyor [ölçüldü 23.10.2026]
+    assert "gpu_count" not in b  # platform yok sayıyor, alan yoksa 1 GPU [ölçüldü 16.12.2026]
 
 
 @pytest.mark.parametrize(

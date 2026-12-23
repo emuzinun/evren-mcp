@@ -27,6 +27,18 @@ def test_credits(fake, platform):
     assert c["bakiye_cr"] == 1234.5 and c["son_hareketler"][0]["tutar_cr"] == -0.54
 
 
+def test_credits_rows_carry_job_id(fake, platform):
+    """İade günler sonra gelebiliyor; hangi işe ait olduğu yalnız `reference_id`'den anlaşılır."""
+    job = "00000000-0000-4000-8000-000000000001"
+    fake.on("GET", "/organizations", (200, {"items": [{"credit_balance": "10"}]}))
+    fake.on(
+        "GET", "/billing/ledger", (200, {"items": [tx(1, "RELEASE", "0.96", ref=job), tx(2, "REWARD", "10")]})
+    )
+    rows = get_credits(platform)["son_hareketler"]
+    assert rows[0]["tur"] == "RELEASE" and rows[0]["ilgili_id"] == job
+    assert rows[1]["ilgili_id"] is None
+
+
 def test_today_spend_nets_refunds_and_ignores_rewards(fake, platform):
     fake.on(
         "GET",

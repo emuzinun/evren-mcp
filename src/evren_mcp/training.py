@@ -37,6 +37,8 @@ def build_body(
       sayılıyor [ölçüldü 21.09.2026].
     - `recipe` gönderilmez: platform recipe'li gövdeyi 422 ile reddediyor
       [ölçüldü 23.10.2026].
+    - `gpu_count` gönderilmez: platform yok sayıyor, alan yoksa 1 GPU veriyor
+      [ölçüldü 16.12.2026].
     """
     if not _ARCH.match(architecture or ""):
         raise EvrenError(f"Geçersiz mimari adı: '{architecture}' (ör. yolov8n, yolo11s, rtdetr-l).")
@@ -53,7 +55,6 @@ def build_body(
         hp["imgsz"] = int(imgsz)
     body: dict = {
         "architecture": architecture,
-        "gpu_count": 1,
         "dataset_version_id": validate_id(dataset_version_id, "veri sürümü kimliği"),
         "hyperparams": hp,
     }
