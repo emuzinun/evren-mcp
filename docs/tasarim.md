@@ -138,7 +138,7 @@ girebilir.
 | POST/PATCH 5xx | Tekrar yok. `start_training`'de iş listesi okunup iş oluşmuş mu bakılır (çift ücret önlenir) |
 | 429 | Gövdedeki `resets_at` ya da `Retry-After` kadar bekleme |
 | 403 `terms_not_accepted` | Durur; şart onayı kullanıcıya bırakılır |
-| İş `FAILED` (`DISK_FULL`, `INFRA`) | Türkçe açıklama; iadenin defterden doğrulanması henüz yok (bilinen sınır, `STATUS.md`) |
+| İş `FAILED` (`DISK_FULL`, `INFRA`) | Türkçe açıklama ve iadenin nasıl bulunacağı: `get_credits` satırında `tur` RELEASE, `ilgili_id` iş kimliği |
 | JSON olmayan gövde | Okumada yeniden deneme, yazmada durum kontrolü |
 
 Kaynak: `[yazarın ölçümleri]` platform sorunları #38, #39; `train_run.py`

@@ -1,3 +1,5 @@
+import pytest
+
 from evren_mcp.explain import STATUS_TR, explain_http, explain_job
 
 
@@ -13,6 +15,26 @@ def test_disk_full_job_is_platform_side_and_mentions_refund():
     metin = explain_job(job)
     assert "disk" in metin.lower() and "iade" in metin
     assert "/app/app" not in metin  # iç altyapı ayrıntısı aktarılmaz (#37)
+
+
+@pytest.mark.parametrize(
+    "job",
+    [
+        {"status": "CANCELLED"},
+        {"status": "FAILED", "error_category": "DISK_FULL"},
+        {"status": "FAILED", "error_category": "INFRA"},
+        {"status": "FAILED", "error_category": "TRAINER_ERROR", "error_message": "best.pt yok"},
+    ],
+)
+def test_refund_messages_tell_how_to_find_it(job):
+    metin = explain_job(job)
+    assert "get_credits" in metin and "ilgili_id" in metin
+
+
+def test_platform_failure_does_not_promise_immediate_refund():
+    metin = explain_job({"status": "FAILED", "error_category": "INFRA"})
+    assert "iade edilir" not in metin and "günler" in metin and "RELEASE" in metin
+    assert "son 50 hareket" in metin  # LLM kullanan hesapta 50 satır birkaç saati kapsıyor
 
 
 def test_other_failure_shows_only_first_line():

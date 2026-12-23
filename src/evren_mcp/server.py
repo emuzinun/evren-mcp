@@ -80,7 +80,12 @@ def build_server(
     def search_universe_tool(query: str, kind: str = "dataset", limit: int = 10) -> list[dict]:
         return datasets.search_universe(p, query, kind, limit)
 
-    @srv.tool(name="get_credits", annotations=RO, description="Kredi bakiyesi ve son hareketler.")
+    @srv.tool(
+        name="get_credits",
+        annotations=RO,
+        description="Kredi bakiyesi ve son hareketler (limit en çok 50). Bir eğitimin kesinti ve "
+        "iadesi: ilgili_id = iş kimliği; iade satırının türü RELEASE.",
+    )
     def get_credits_tool(limit: int = 10) -> dict:
         return account.get_credits(p, limit)
 
@@ -130,7 +135,9 @@ def build_server(
     @srv.tool(
         name="get_training",
         annotations=RO,
-        description="Eğitimin durumu, metrikleri, hata açıklaması; bitince puan farkı.",
+        description="Eğitimin durumu, metrikleri, hata açıklaması; bitince puan farkı. "
+        "Başarısız işin iadesi burada görünmez, günler sonra gelebilir: get_credits(limit=50) içinde "
+        "ilgili_id = iş kimliği, tur = RELEASE.",
     )
     def get_training(job_id: str) -> dict:
         return training.status(p, jr, job_id)
