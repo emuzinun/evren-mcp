@@ -163,3 +163,27 @@ def test_today_spend_bad_timestamp_fails_closed(fake, platform):
     )
     with pytest.raises(EvrenError, match="defter"):
         today_spend(platform, now=NOW)
+
+
+def test_daily_summary_reuses_the_last_cursor_without_moving_it(fake, platform, monkeypatch):
+    from evren_mcp import account
+
+    class Clock(datetime):
+        @classmethod
+        def now(cls, tz=None):
+            return NOW
+
+    monkeypatch.setattr(account, "datetime", Clock)
+    first = tx(2, "HOLD", "-2", rid="00000000-0000-4000-8000-000000000001")
+    second = tx(1, "HOLD", "-3", rid="00000000-0000-4000-8000-000000000002")
+    fake.on(
+        "GET",
+        "/billing/ledger",
+        (200, {"items": [first, tx(25, "HOLD", "-1")]}),
+        (200, {"items": [second, first]}),
+    )
+    assert today_spend(platform, now=NOW) == 2
+    assert account.get_daily_spend(platform, 5)["bugun_harcanan_cr"] == 5
+    assert platform.ledger_cache["newest"] == first["id"]
+    assert today_spend(platform, now=NOW) == 5
+    assert platform.ledger_cache["newest"] == second["id"]

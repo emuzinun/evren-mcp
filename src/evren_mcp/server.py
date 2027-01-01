@@ -90,6 +90,15 @@ def build_server(
         return account.get_credits(p, limit)
 
     @srv.tool(
+        name="get_daily_spend",
+        annotations=RO,
+        description="Bugünün (UTC) kredi defterindeki harcamayı ve sunucunun günlük tavanını CR "
+        "cinsinden gösterir. Teklif oluşturmaz. Bekleyen teklifler dahil değildir.",
+    )
+    def get_daily_spend_tool() -> dict:
+        return account.get_daily_spend(p, settings.max_daily_cr)
+
+    @srv.tool(
         name="get_standing",
         annotations=RO,
         description="Puan, seviye ve aylık/haftalık/tüm zamanlar ilk 10 sınırına kalan fark.",
