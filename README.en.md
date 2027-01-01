@@ -92,6 +92,7 @@ User-facing messages are in Turkish.
 | `list_datasets` | Datasets and their versions | free |
 | `search_universe` | Search public datasets/models | free |
 | `get_credits` | Balance and recent ledger | free |
+| `get_daily_spend` | Today’s ledger spend (UTC) and the server’s daily cap. Excludes pending quotes. | free |
 | `get_standing` | Points, tier, gap to the top 10 | free |
 | `estimate_training` | Cost estimate + quote valid for 10 min | free |
 | `start_training` | Starts training from a quote | **credits** |

@@ -4,7 +4,14 @@ from mcp.client import Client
 from evren_mcp.server import build_server
 from tests.fakes import envelope
 
-READ_TOOLS = {"diagnostics", "list_datasets", "search_universe", "get_credits", "get_standing"}
+READ_TOOLS = {
+    "diagnostics",
+    "list_datasets",
+    "search_universe",
+    "get_credits",
+    "get_daily_spend",
+    "get_standing",
+}
 
 
 def run(coro):
@@ -141,3 +148,64 @@ def test_check_dataset_zip_sends_nothing_to_platform(fake, platform, fast_settin
     r = run(go)
     assert not r.is_error and '"gorsel": 1' in r.content[0].text
     assert fake.requests == []
+
+
+def test_daily_spend_reads_the_full_day_without_a_quote(fake, platform, fast_settings, monkeypatch):
+    import json
+    from datetime import UTC, datetime
+
+    from evren_mcp import account
+
+    class Clock(datetime):
+        @classmethod
+        def now(cls, tz=None):
+            return cls(2026, 12, 10, 15, tzinfo=UTC)
+
+    monkeypatch.setattr(account, "datetime", Clock)
+    rows = [
+        {
+            "created_at": "2026-12-10T12:00:00Z",
+            "amount": "1.0",
+            "tx_type": "RELEASE",
+            "reference_id": "00000000-0000-4000-8000-000000000041",
+        },
+        {"created_at": "2026-12-10T10:00:00Z", "amount": "3", "tx_type": "REWARD"},
+        {
+            "created_at": "2026-12-10T00:00:00Z",
+            "amount": "-4.25",
+            "tx_type": "HOLD",
+            "reference_id": "00000000-0000-4000-8000-000000000041",
+        },
+        {"created_at": "2026-12-09T23:59:59Z", "amount": "-9.0", "tx_type": "HOLD"},
+    ]
+    fake.on("GET", "/billing/ledger", (200, {"items": rows[:2]}), (200, {"items": rows[2:]}))
+    srv = build_server(fast_settings, platform=platform)
+
+    async def go():
+        async with Client(srv) as c:
+            return await c.call_tool("get_daily_spend", {})
+
+    result = run(go)
+    assert not result.is_error
+    assert platform.ledger_cache == {}
+    assert json.loads(result.content[0].text) == {
+        "gun_utc": "2026-12-10",
+        "bugun_harcanan_cr": 3.25,
+        "tavan_cr": fast_settings.max_daily_cr,
+    }
+    assert [(r.method, r.url.path.split("/")[-1], r.url.params["offset"]) for r in fake.requests] == [
+        ("GET", "ledger", "0"),
+        ("GET", "ledger", "2"),
+    ]
+
+
+def test_daily_spend_does_not_report_an_incomplete_ledger_as_zero(fake, platform, fast_settings):
+    fake.on("GET", "/billing/ledger", (200, {"items": [], "total": 3}))
+    srv = build_server(fast_settings, platform=platform)
+
+    async def go():
+        async with Client(srv) as c:
+            return await c.call_tool("get_daily_spend", {})
+
+    result = run(go)
+    assert result.is_error and "eksik" in result.content[0].text

@@ -88,6 +88,7 @@ anahtar maskeli gösterir.
 | `list_datasets` | Setler ve sürümleri | bedava |
 | `search_universe` | Herkese açık set/model arama | bedava |
 | `get_credits` | Bakiye ve son hareketler | bedava |
+| `get_daily_spend` | Bugünün (UTC) defterdeki harcaması ve sunucunun günlük tavanı. Bekleyen teklifler dahil değildir. | bedava |
 | `get_standing` | Puan, seviye, ilk 10 sınırına fark | bedava |
 | `estimate_training` | Maliyet tahmini + 10 dk geçerli teklif | bedava |
 | `start_training` | Teklifle eğitimi başlatır | **kredi** |

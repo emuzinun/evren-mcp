@@ -5,6 +5,11 @@ sürümler [Anlamsal Sürümleme](https://semver.org/lang/tr/)'ye uyar.
 
 ## [Yayınlanmadı]
 
+### Eklendi
+
+- `get_daily_spend` bugünün (UTC) kredi harcamasını ve sunucunun günlük
+  tavanını gösterir. Eğitim teklifi oluşturmak gerekmez.
+
 ## [0.2.2] — 23.12.2026
 
 ### Değişti

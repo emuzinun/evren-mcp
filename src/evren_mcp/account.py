@@ -50,9 +50,8 @@ def _page_items(page: object, offset: int) -> list[dict]:
     raise EvrenError("Kredi defteri beklenmeyen biçimde döndü; güvenlik için kredi harcayan işlem yapılmadı.")
 
 
-def _new_rows_today(p: Platform, start: datetime) -> list[dict]:
+def _new_rows_today(p: Platform, start: datetime, cache: dict) -> list[dict]:
     """Önbellekteki en yeni satıra ya da dünün ilk satırına kadar yeni satırları okur."""
-    cache = p.ledger_cache
     if cache.get("day") != start.date():
         cache.clear()
         cache.update(day=start.date(), rows=[], newest=None)
@@ -95,10 +94,12 @@ def today_spend(p: Platform, now: datetime | None = None) -> float:
     hesapta günde ~1.300 satır görüldü. Gün içinde okunan satırlar önbellekte tutulur,
     sonraki çağrı yalnız yeni satırları okur.
     """
-    now = now or datetime.now(UTC)
+    return _ledger_spend(p, now or datetime.now(UTC), p.ledger_cache)
+
+
+def _ledger_spend(p: Platform, now: datetime, cache: dict) -> float:
     start = now.replace(hour=0, minute=0, second=0, microsecond=0)
-    new = _new_rows_today(p, start)
-    cache = p.ledger_cache
+    new = _new_rows_today(p, start, cache)
     if new:
         cache["rows"] = new + cache["rows"]
         cache["newest"] = new[0].get("id")
@@ -113,6 +114,19 @@ def today_spend(p: Platform, now: datetime | None = None) -> float:
         if amount < 0 or (x.get("tx_type") != "REWARD" and str(x.get("reference_id")) in debits):
             total -= amount
     return max(0.0, total)
+
+
+def get_daily_spend(p: Platform, max_daily_cr: float) -> dict:
+    """Teklif oluşturmadan, eğitimle aynı UTC gününü ve harcama hesabını gösterir."""
+    now = datetime.now(UTC)
+    # Salt okunur sorgu, bir sonraki teklifin kullanacağı önbelleği değiştirmesin.
+    # Son satırın kimliği yoksa defteri baştan okumak gerekir.
+    cache = p.ledger_cache.copy() if p.ledger_cache.get("newest") is not None else {}
+    return {
+        "gun_utc": now.date().isoformat(),
+        "bugun_harcanan_cr": round(_ledger_spend(p, now, cache), 4),
+        "tavan_cr": max_daily_cr,
+    }
 
 
 def get_points(p: Platform) -> int | None:
